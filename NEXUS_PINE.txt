@@ -1,0 +1,242 @@
+//@version=6
+indicator("NEXUS", overlay=true, max_labels_count=100, max_lines_count=100)
+// ══════════════════════════════════════════
+//   INPUTS
+// ══════════════════════════════════════════
+ema40_len     = input.int(40,  "EMA Rápida",          group="Medias")
+ema200_len    = input.int(200, "EMA Lenta",           group="Medias")
+vma9_len      = input.int(9,   "VMA Volumen",         group="Medias")
+atr_sl_mult   = input.float(1.5, "SL × ATR",         group="ATR", step=0.1)
+atr_tp_mult   = input.float(2.5, "TP × ATR",         group="ATR", step=0.1)
+velas_limpias = input.int(60,  "Velas visibles",      group="Visual",
+     tooltip="60 = 1 hora en gráfico de 1 minuto")
+zona_sensib   = input.float(0.5, "Sensibilidad zona", group="Visual", step=0.1)
+// ══════════════════════════════════════════
+//   INDICADORES BASE
+// ══════════════════════════════════════════
+ema40  = ta.ema(close, ema40_len)
+ema200 = ta.ema(close, ema200_len)
+vma9   = ta.vwma(close, vma9_len)
+atr14  = ta.atr(14)
+vol_ma = ta.sma(volume, 20)
+// ══════════════════════════════════════════
+//   FASE 1 — MEDIAS APILADAS
+//   [1] = vela cerrada anterior = no repinta
+// ══════════════════════════════════════════
+ap_long  = ema40[1] > vma9[1] and vma9[1] > ema200[1]
+ap_short = ema40[1] < vma9[1] and vma9[1] < ema200[1]
+lateral  = math.abs(ema40[1] - ema200[1]) < atr14 * 0.8
+// ══════════════════════════════════════════
+//   FASE 2 — IMPULSO PREVIO
+//   Precio estuvo lejos de la zona antes
+// ══════════════════════════════════════════
+imp_long  = ta.highest(high, 10)[1] > ema40[1] * 1.001
+imp_short = ta.lowest(low,   10)[1] < ema40[1] * 0.999
+// ══════════════════════════════════════════
+//   FASE 3 — PULLBACK A ZONA EMA200+VMA9
+//   Vela anterior tocó la zona cerrada
+// ══════════════════════════════════════════
+zona_alta   = math.max(ema200[1], vma9[1])
+zona_baja   = math.min(ema200[1], vma9[1])
+confluencia = math.abs(ema200[1] - vma9[1]) < atr14 * zona_sensib
+toco_long   = low[1]  <= zona_alta * 1.0015 and high[1] >= zona_baja * 0.9985
+toco_short  = high[1] >= zona_baja * 0.9985 and low[1]  <= zona_alta * 1.0015
+// ══════════════════════════════════════════
+//   BASE CONFIRMADA (fases 1+2+3)
+//   Todo en velas cerradas = nunca repinta
+// ══════════════════════════════════════════
+base_long  = ap_long  and imp_long  and confluencia and toco_long  and not lateral
+base_short = ap_short and imp_short and confluencia and toco_short and not lateral
+// ══════════════════════════════════════════
+//   FASE 4 — VELA DE REBOTE EN VIVO
+//   Única parte evaluada en tiempo real
+//   Base ya confirmada = riesgo mínimo
+// ══════════════════════════════════════════
+vol_alto      = volume > vol_ma
+cuerpo        = math.abs(close - open)
+rango         = high - low
+cuerpo_fuerte = rango > 0 and cuerpo > rango * 0.5
+rebote_long  = close > open and vol_alto and cuerpo_fuerte and close > zona_alta
+rebote_short = close < open and vol_alto and cuerpo_fuerte and close < zona_baja
+// ══════════════════════════════════════════
+//   SEÑALES FINALES
+// ══════════════════════════════════════════
+raw_long  = base_long  and rebote_long
+raw_short = base_short and rebote_short
+// ══════════════════════════════════════════
+//   ANTI CONSECUTIVAS + CONTADORES
+// ══════════════════════════════════════════
+var int ultimo    = 0
+var int cnt_long  = 0
+var int cnt_short = 0
+sig_long  = raw_long  and ultimo != 1
+sig_short = raw_short and ultimo != -1
+if barstate.isconfirmed
+    if sig_long
+        ultimo    := 1
+        cnt_long  := cnt_long + 1
+    if sig_short
+        ultimo    := -1
+        cnt_short := cnt_short + 1
+// ══════════════════════════════════════════
+//   LIMPIEZA ULTIMAS N VELAS
+// ══════════════════════════════════════════
+en_rango = bar_index >= last_bar_index - velas_limpias
+// ══════════════════════════════════════════
+//   PLOTS MEDIAS
+// ══════════════════════════════════════════
+plot(ema40,  title="EMA 40",  color=color.new(color.orange, 0), linewidth=2)
+plot(ema200, title="EMA 200", color=color.new(color.white,  0), linewidth=2)
+plot(vma9,   title="VMA 9",   color=color.new(color.aqua,   0), linewidth=2)
+bgcolor(
+     color = confluencia and ap_long  and not lateral ? color.new(color.green, 90) :
+             confluencia and ap_short and not lateral ? color.new(color.red,   90) : na,
+     title = "Zona Confluencia")
+// ══════════════════════════════════════════
+//   SEÑALES VISUALES
+// ══════════════════════════════════════════
+plotshape(
+     series   = sig_long and en_rango,
+     title    = "LONG",
+     style    = shape.triangleup,
+     location = location.belowbar,
+     color    = color.new(color.lime, 0),
+     size     = size.normal)
+plotshape(
+     series   = sig_short and en_rango,
+     title    = "SHORT",
+     style    = shape.triangledown,
+     location = location.abovebar,
+     color    = color.new(color.red, 0),
+     size     = size.normal)
+// ══════════════════════════════════════════
+//   FUNCIÓN LÍNEAS Y ETIQUETAS SL / TP
+// ══════════════════════════════════════════
+f_niveles(es_long) =>
+    sl = es_long ? close - atr14 * atr_sl_mult : close + atr14 * atr_sl_mult
+    tp = es_long ? close + atr14 * atr_tp_mult : close - atr14 * atr_tp_mult
+    line.new(
+         x1    = bar_index,
+         y1    = sl,
+         x2    = bar_index + 6,
+         y2    = sl,
+         color = color.new(color.red, 20),
+         width = 2,
+         style = line.style_dashed)
+    line.new(
+         x1    = bar_index,
+         y1    = tp,
+         x2    = bar_index + 6,
+         y2    = tp,
+         color = color.new(color.green, 20),
+         width = 2,
+         style = line.style_dashed)
+    label.new(
+         x         = bar_index + 7,
+         y         = sl,
+         text      = "SL  " + str.tostring(math.round(sl, 2)),
+         style     = label.style_label_right,
+         color     = color.new(color.red, 20),
+         textcolor = color.white,
+         size      = size.small)
+    label.new(
+         x         = bar_index + 7,
+         y         = tp,
+         text      = "TP  " + str.tostring(math.round(tp, 2)),
+         style     = label.style_label_right,
+         color     = color.new(color.green, 20),
+         textcolor = color.white,
+         size      = size.small)
+if sig_long  and en_rango
+    f_niveles(true)
+if sig_short and en_rango
+    f_niveles(false)
+// ══════════════════════════════════════════
+//   PANEL PROFESIONAL
+//   table_id en lugar de table (fix v6)
+// ══════════════════════════════════════════
+var table panel = table.new(
+     position     = position.top_right,
+     columns      = 2,
+     rows         = 11,
+     bgcolor      = color.new(color.black, 65),
+     border_color = color.new(color.gray,  40),
+     border_width = 1,
+     frame_color  = color.new(color.gray,  40),
+     frame_width  = 1)
+f_cel(col, row, txt, tc, bg) =>
+    table.cell(
+         table_id   = panel,
+         column     = col,
+         row        = row,
+         text       = txt,
+         text_color = tc,
+         text_size  = size.small,
+         bgcolor    = bg)
+f_ok(c) => c ? color.new(color.lime, 25) : color.new(color.red, 25)
+f_ic(c) => c ? "✅ " : "❌ "
+f_panel() =>
+    // Título
+    f_cel(0, 0, "⚡ NEXUS", color.white,  color.new(color.navy, 30))
+    f_cel(1, 0, "EN VIVO",  color.yellow, color.new(color.navy, 30))
+    // Tendencia
+    tend_txt = ap_long  and not lateral ? "▲ ALCISTA" :
+               ap_short and not lateral ? "▼ BAJISTA" : "◆ LATERAL"
+    tend_col = ap_long  and not lateral ? color.new(color.lime, 25) :
+               ap_short and not lateral ? color.new(color.red,  25) :
+                                          color.new(color.gray, 25)
+    f_cel(0, 1, "Tendencia", color.silver, color.new(color.black, 60))
+    f_cel(1, 1, tend_txt,    color.white,  tend_col)
+    // Fase actual
+    fase_txt = lateral                          ? "⚠️  LATERAL - No operar"  :
+               not ap_long and not ap_short     ? "FASE 1 ❌ Sin orden"       :
+               not imp_long and not imp_short   ? "FASE 2 ⏳ Sin impulso"     :
+               not toco_long and not toco_short ? "FASE 3 ⏳ Sin pullback"    :
+               sig_long or sig_short            ? "FASE 4 🟢 SEÑAL ACTIVA"   :
+                                                  "FASE 4 ⏳ Esperando rebote"
+    fase_col = sig_long or sig_short ? color.new(color.lime,   25) :
+               lateral               ? color.new(color.red,    25) :
+                                       color.new(color.orange, 40)
+    f_cel(0, 2, "Estado",  color.silver, color.new(color.black, 60))
+    f_cel(1, 2, fase_txt,  color.white,  fase_col)
+    // ATR
+    f_cel(0, 3, "ATR 14", color.silver, color.new(color.black, 60))
+    f_cel(1, 3, str.tostring(math.round(atr14, 2)),
+         color.white, color.new(color.black, 60))
+    // SL / TP estimados en tiempo real
+    sl_show = ap_long ? close - atr14 * atr_sl_mult : close + atr14 * atr_sl_mult
+    tp_show = ap_long ? close + atr14 * atr_tp_mult : close - atr14 * atr_tp_mult
+    f_cel(0, 4, "SL estimado", color.silver, color.new(color.black, 60))
+    f_cel(1, 4, str.tostring(math.round(sl_show, 2)),
+         color.white, color.new(color.red,   50))
+    f_cel(0, 5, "TP estimado", color.silver, color.new(color.black, 60))
+    f_cel(1, 5, str.tostring(math.round(tp_show, 2)),
+         color.white, color.new(color.green, 50))
+    // R:R
+    f_cel(0, 6, "R : R", color.silver, color.new(color.black, 60))
+    f_cel(1, 6, "1 : " + str.tostring(math.round(atr_tp_mult / atr_sl_mult, 1)),
+         color.white, color.new(color.black, 60))
+    // Condiciones individuales
+    f_cel(0, 7, f_ic(ap_long or ap_short) + "Medias apiladas",
+         color.white, f_ok(ap_long or ap_short))
+    f_cel(1, 7, f_ic(confluencia) + "Confluencia",
+         color.white, f_ok(confluencia))
+    f_cel(0, 8, f_ic(imp_long or imp_short) + "Impulso previo",
+         color.white, f_ok(imp_long or imp_short))
+    f_cel(1, 8, f_ic(toco_long or toco_short) + "Pullback zona",
+         color.white, f_ok(toco_long or toco_short))
+    f_cel(0, 9, f_ic(vol_alto) + "Volumen alto",
+         color.white, f_ok(vol_alto))
+    f_cel(1, 9, f_ic(cuerpo_fuerte) + "Vela fuerte",
+         color.white, f_ok(cuerpo_fuerte))
+    // Contador señales del día
+    f_cel(0, 10, "Señales sesión", color.silver, color.new(color.black, 60))
+    f_cel(1, 10, "▲ " + str.tostring(cnt_long) + "   ▼ " + str.tostring(cnt_short),
+         color.white, color.new(color.black, 60))
+if barstate.islast
+    f_panel()
+// ══════════════════════════════════════════
+//   ALERTAS
+// ══════════════════════════════════════════
+alertcondition(sig_long,  "NEXUS ▲ LONG",  "NEXUS - Entrada LONG")
+alertcondition(sig_short, "NEXUS ▼ SHORT", "NEXUS - Entrada SHORT")

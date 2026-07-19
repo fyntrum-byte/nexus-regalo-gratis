@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Descarga el indicador NEXUS de FYNTRUM.">
+    <title>FYNTRUM | Descarga NEXUS</title>
+    <style>
+      :root {
+        --orange: #ff6a00;
+        --orange-light: #ff9a3d;
+        --ink: #060606;
+        --panel: rgba(18, 18, 18, .82);
+      }
+
+      * { box-sizing: border-box; }
+
+      body {
+        min-height: 100vh;
+        margin: 0;
+        display: grid;
+        place-items: center;
+        overflow: hidden;
+        background:
+          radial-gradient(circle at 50% 115%, rgba(255, 90, 0, .55), transparent 42%),
+          radial-gradient(circle at 5% 5%, rgba(238, 82, 0, .18), transparent 32%),
+          #050505;
+        color: #f7f7f7;
+        font-family: Arial, Helvetica, sans-serif;
+      }
+
+      body::before,
+      body::after {
+        position: fixed;
+        z-index: -1;
+        border-radius: 999px;
+        content: "";
+        filter: blur(70px);
+      }
+
+      body::before {
+        width: min(70vw, 720px);
+        height: min(60vw, 580px);
+        right: -20vw;
+        bottom: -25vw;
+        background: rgba(255, 84, 0, .37);
+      }
+
+      body::after {
+        width: 320px;
+        height: 320px;
+        left: -180px;
+        top: -120px;
+        background: rgba(255, 105, 20, .16);
+      }
+
+      main {
+        width: min(92vw, 560px);
+        padding: 46px 34px 34px;
+        text-align: center;
+        background: linear-gradient(145deg, rgba(255,255,255,.09), rgba(255,255,255,.025));
+        border: 1px solid rgba(255, 255, 255, .16);
+        border-radius: 28px;
+        box-shadow: 0 24px 70px rgba(0, 0, 0, .58), inset 0 1px 0 rgba(255,255,255,.08);
+        backdrop-filter: blur(14px);
+      }
+
+      .logo {
+        display: block;
+        width: min(100%, 390px);
+        height: auto;
+        margin: 0 auto;
+      }
+
+      .brand-name {
+        margin: 0;
+        color: #f1f1f1;
+        font-size: clamp(2.1rem, 8vw, 3.4rem);
+        font-weight: 500;
+        letter-spacing: .06em;
+      }
+
+      .brand-tagline {
+        margin: 7px 0 34px;
+        color: #c8c8c8;
+        font-size: clamp(.85rem, 3vw, 1.08rem);
+        letter-spacing: .055em;
+      }
+
+      .eyebrow {
+        margin: 0 0 12px;
+        color: var(--orange-light);
+        font-size: .78rem;
+        font-weight: 700;
+        letter-spacing: .16em;
+        text-transform: uppercase;
+      }
+
+      h1 {
+        margin: 0;
+        font-size: clamp(2rem, 6vw, 2.8rem);
+        letter-spacing: -.035em;
+      }
+
+      .intro {
+        max-width: 420px;
+        margin: 17px auto 32px;
+        color: #d2d2d2;
+        font-size: 1.04rem;
+        line-height: 1.55;
+      }
+
+      .actions { display: grid; gap: 13px; }
+
+      .button {
+        display: inline-flex;
+        min-height: 55px;
+        align-items: center;
+        justify-content: center;
+        padding: 14px 22px;
+        border: 1px solid transparent;
+        border-radius: 13px;
+        color: #fff;
+        cursor: pointer;
+        font-family: inherit;
+        font-size: .95rem;
+        font-weight: 700;
+        letter-spacing: .015em;
+        text-decoration: none;
+        transition: transform .2s ease, box-shadow .2s ease, background .2s ease;
+      }
+
+      .button:hover { transform: translateY(-2px); }
+      .button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+
+      .download {
+        background: linear-gradient(135deg, #ff7a00, #ee3d00);
+        box-shadow: 0 12px 28px rgba(244, 80, 0, .31);
+      }
+
+      .download:hover { box-shadow: 0 15px 33px rgba(244, 80, 0, .45); }
+
+      .fyntrum {
+        border-color: rgba(255, 255, 255, .23);
+        background: rgba(5, 5, 5, .34);
+      }
+
+      .fyntrum:hover { background: rgba(255, 255, 255, .1); }
+
+      .note {
+        margin: 25px 0 0;
+        color: #9f9f9f;
+        font-size: .78rem;
+      }
+
+      @media (max-width: 460px) {
+        main { padding: 36px 22px 25px; border-radius: 22px; }
+        .brand-tagline { margin-bottom: 28px; }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <div class="logo" aria-label="FYNTRUM — Inteligencia en Inversiones">
+        <p class="brand-name">FYNTRUM</p>
+        <p class="brand-tagline">Inteligencia en Inversiones</p>
+      </div>
+      <p class="eyebrow">Indicador exclusivo</p>
+      <h1>NEXUS</h1>
+      <p class="intro">Descarga el archivo del indicador y lleva tu análisis de mercado al siguiente nivel.</p>
+      <div class="actions">
+        <button class="button download" id="download-button" type="button">Descargar</button>
+        <a class="button fyntrum" href="https://fyntrum.lat/" target="_blank" rel="noopener noreferrer">Ya estás ganando con FYNTRUM</a>
+      </div>
+      <p class="note">Archivo en formato TXT · Compatible con TradingView Pine Script</p>
+    </main>
+    <script>
+      const compressedFile = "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";
+
+      document.getElementById("download-button").addEventListener("click", async () => {
+        try {
+          const bytes = Uint8Array.from(atob(compressedFile), character => character.charCodeAt(0));
+          const decompressed = new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"));
+          const content = await new Response(decompressed).blob();
+          const url = URL.createObjectURL(new Blob([content], { type: "text/plain;charset=utf-8" }));
+          const link = document.createElement("a");
+          link.href = url;
+          link.download = "NEXUS_PINE.txt";
+          link.click();
+          URL.revokeObjectURL(url);
+        } catch (error) {
+          window.location.href = "./NEXUS_PINE.txt";
+        }
+      });
+    </script>
+  </body>
+</html>
